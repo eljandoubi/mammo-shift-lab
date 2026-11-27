@@ -32,12 +32,7 @@ DIFFERENCES = {
 def merge_duplicate_labels(
     rows: list[dict], dropped: list[dict], manifest: list[Record]
 ) -> tuple[list[dict], int]:
-    """Give a kept image the malignant label when a copy of it from the same patient had it.
-
-    Consolidation keeps the first of several images with the same pixels. If the copies came from
-    series with different labels, the image is malignant when any of its findings is. A copy that
-    belongs to another patient is a data error, not a finding, and changes nothing.
-    """
+    """Give a kept image the malignant label when a dropped copy from the same patient had it."""
     by_suffix = {(r.dataset, r.series_uid[-10:]): r for r in manifest}
     if len(by_suffix) != len(manifest):
         raise ValueError("two series share the last ten characters of their UID")

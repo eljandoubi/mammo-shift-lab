@@ -68,11 +68,7 @@ def breast_mask(window: np.ndarray) -> np.ndarray:
 
 
 def to_canvas(image: np.ndarray, canvas_hw: tuple[int, int] = CANVAS) -> tuple[np.ndarray, dict]:
-    """Crop to the breast, put the chest wall on the left, rescale to uint8 on a portrait canvas.
-
-    Everything outside the largest bright region is set to zero, which also removes
-    the film markers and burned-in text that sit apart from the breast.
-    """
+    """Crop to the breast, zero the rest, put the chest wall on the left, scale to uint8."""
     height, width = canvas_hw
     small = shrink(image, WORK_SIDE)
     low, high = np.percentile(small, [1.0, 99.5])

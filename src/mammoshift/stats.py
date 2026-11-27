@@ -51,10 +51,7 @@ def paired_bootstrap(
     n: int = 1000,
     seed: int = 0,
 ) -> dict[str, np.ndarray]:
-    """Evaluate every statistic on the same patient resamples.
-
-    A resample that holds one class only is skipped for all statistics.
-    """
+    """Evaluate every statistic on the same patient resamples; one-class resamples are skipped."""
     rng = np.random.default_rng(seed)
     values: dict[str, list[float]] = {name: [] for name in statistics}
     for _ in range(n):

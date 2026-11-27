@@ -121,13 +121,7 @@ def synthetic_table(
     offset: float = 0.0,
     patient_effect: float = 0.0,
 ) -> tuple[list[dict], np.ndarray]:
-    """Two sites, two images per patient, label constant per patient.
-
-    The class signal lives on coordinates 1 and 2. With rotate the target signal is partly moved
-    to coordinates 3 and 4. With nuisance coordinate 0 carries the signal in the source only and
-    is pure large-variance noise in the target. With patient_effect both images of a patient share
-    a random vector of that size, so folds that split patients can memorise it.
-    """
+    """Two sites, two images and one label per patient; options move or hide the class signal."""
     rng = np.random.default_rng(seed)
     rows, blocks = [], []
     for site in ("cbis", "cmmd"):

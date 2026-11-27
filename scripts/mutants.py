@@ -1,8 +1,6 @@
-"""Hand-made faults: apply one edit at a time to a copy of the code, run the tests, list the misses.
+"""Apply hand-made faults one at a time to a temporary copy of the code; list those the tests miss.
 
 Usage: python scripts/mutants.py [--only SUBSTRING]
-Each fault replaces one exact string of one source file. The work happens in a temporary copy of
-the repository, so the working tree is never touched.
 """
 
 from __future__ import annotations

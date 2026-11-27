@@ -66,22 +66,14 @@ def _grouped_oof(
 
 
 def within(data: Data, site: str, seed: int = 0, by_patient: bool = True) -> np.ndarray:
-    """Out-of-fold probabilities for every row of one site (5-fold).
-
-    Folds keep each patient whole. With by_patient False they split patients across folds,
-    which leaks: it is only there to show what the grouping prevents.
-    """
+    """Out-of-fold probabilities for one site; by_patient=False leaks on purpose, as a control."""
     rows = data.rows(site)
     groups = data.patient[rows] if by_patient else np.arange(len(rows))
     return _grouped_oof(data.x[rows], data.y[rows], groups, seed)
 
 
 def cross(data: Data, source: str, target: str, method: str, seed: int = 0) -> np.ndarray:
-    """Train on every row of the source, score every row of the target.
-
-    raw: source statistics for both. zscore: each site standardised with its own statistics.
-    coral: zscore, then the top PCA directions of the pooled features, then CORAL.
-    """
+    """Train on the source, score the target; method is raw, zscore or coral."""
     s, t = data.rows(source), data.rows(target)
     xs, xt = data.x[s], data.x[t]
     if method == "raw":

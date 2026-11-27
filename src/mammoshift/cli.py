@@ -103,7 +103,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         results[name] = evaluate_encoder(rows, x, text, n_boot=args.boot, seed=args.seed)
     (out / "results.json").write_text(json.dumps(results, indent=1))
     for name in ("index.csv", "dropped.json", "embed_meta.json"):
-        if (work / name).exists():
+        if (work / name).exists() and out.resolve() != work.resolve():
             shutil.copy(work / name, out / name)
 
 

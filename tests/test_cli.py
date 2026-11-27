@@ -173,6 +173,8 @@ def test_the_whole_command_line_chain_on_fake_data(tmp_path, monkeypatch, capsys
     results = json.loads((out / "results.json").read_text())
     assert set(results) == {"dinov2", "biomedclip"}
     assert "zero_shot" in results["biomedclip"]["targets"]["cmmd"]["auc"]
+    cli.main(["evaluate", "--work", str(work), "--out", str(work), "--boot", "20"])
+    assert (work / "results.json").exists() and (work / "index.csv").exists()
     assert (out / "index.csv").exists() and (out / "embed_meta.json").exists()
 
     cli.main(["report", "--results", str(out / "results.json")])

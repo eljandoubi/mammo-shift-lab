@@ -62,6 +62,8 @@ FAULTS = [
     ("embed.py", "np.repeat(canvases.astype(np.float32)[:, None] / 255.0, 3, axis=1)", "np.repeat(canvases.astype(np.float32)[:, None], 3, axis=1)", "pixels not scaled to 0..1"),
     ("embed.py", "padded[: canvas.shape[0], : canvas.shape[1]] = canvas", "padded[-canvas.shape[0] :, -canvas.shape[1] :] = canvas", "image padded to the wrong corner"),
     ("embed.py", "todo = [i for i in ids if i not in features]", "todo = list(ids)", "features recomputed every time"),
+    ("report.py", 'if entry["lo"] > GAP_THRESHOLD:', 'if entry["lo"] >= GAP_THRESHOLD:', "gap threshold boundary included"),
+    ("report.py", "CONTROL_BAND + 1e-9", "CONTROL_BAND", "control band without rounding tolerance"),
     ("embed.py", "return np.stack([features[i] for i in ids]).astype(np.float32)", "return np.stack([features[i] for i in sorted(ids)]).astype(np.float32)", "features returned out of order"),
     ("cli.py", "chosen = first_per_dataset(records, {\"cbis\": args.cbis, \"cmmd\": args.cmmd})", "chosen = first_per_dataset(records, {\"cbis\": args.cmmd, \"cmmd\": args.cbis})", "dataset limits swapped"),
 ]

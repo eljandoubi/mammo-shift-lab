@@ -134,7 +134,7 @@ def synthetic_table(
         if site == "cmmd" and rotate:
             other = np.zeros(dim)
             other[[3, 4]] = 1.0
-            direction = 0.5 * direction / np.linalg.norm(direction) + 0.866 * other / np.sqrt(2)
+            direction = 0.3 * direction / np.linalg.norm(direction) + 0.954 * other / np.sqrt(2)
         direction /= np.linalg.norm(direction)
         for k in range(patients):
             label = k % 2

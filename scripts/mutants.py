@@ -53,6 +53,7 @@ FAULTS = [
     ("evaluate.py", 'labels["shuffled"] = shuffled.y[idx]', 'labels["shuffled"] = y', "shuffled control scored on true labels"),
     ("evaluate.py", "pooled_prob[idx]", "pooled_prob[: len(idx)]", "pooled probabilities of the wrong rows"),
     ("evaluate.py", 'record.label > target["label"]', 'record.label < target["label"]', "copy with the lower label wins"),
+    ("evaluate.py", ' or record.patient != target["patient"]', "", "labels merged across patients"),
     ("evaluate.py", "if len(by_suffix) != len(manifest):", "if False:", "series with a shared UID suffix accepted"),
     ("fetch.py", 'if row["hash"] in first:', "if False:", "identical images kept"),
     ("fetch.py", 'meta["laterality"] != record.side', "False", "CMMD side filter removed"),

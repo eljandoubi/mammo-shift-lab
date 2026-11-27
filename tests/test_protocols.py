@@ -211,17 +211,19 @@ def test_merge_duplicate_labels_keeps_the_malignant_label():
         Record("cbis", "P2", "1.2.3.3333333333", 0, "R", "calc"),
         Record("cbis", "P2", "1.2.3.4444444444", 1, "R", "calc"),
         Record("cbis", "P3", "1.2.3.5555555555", 0, "R", "calc"),
+        Record("cbis", "P7", "1.2.3.6666666666", 1, "R", "calc"),
     ]
     rows = [
-        {"id": "cbis-2222222222-1", "label": 0},
-        {"id": "cbis-4444444444-1", "label": 1},
-        {"id": "cbis-5555555555-1", "label": 0},
+        {"id": "cbis-2222222222-1", "label": 0, "patient": "P1"},
+        {"id": "cbis-4444444444-1", "label": 1, "patient": "P2"},
+        {"id": "cbis-5555555555-1", "label": 0, "patient": "P3"},
     ]
     dropped = [
         {"id": "cbis-1111111111-1", "same_as": "cbis-2222222222-1"},
         {"id": "cbis-3333333333-1", "same_as": "cbis-4444444444-1"},
         {"id": "cbis-9999999999-1", "same_as": "cbis-5555555555-1"},
         {"id": "cbis-5555555555-1", "same_as": "cbis-0000000000-1"},
+        {"id": "cbis-6666666666-1", "same_as": "cbis-5555555555-1"},
     ]
     merged, changed = merge_duplicate_labels(rows, dropped, manifest)
     assert changed == 1

@@ -1,0 +1,123 @@
+"""Markdown tables from results.json, written between markers of the README."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+SITE_NAMES = {"cbis": "CBIS-DDSM", "cmmd": "CMMD"}
+ROWS = (
+    ("within", "Same site, patient-grouped 5-fold"),
+    ("cross_raw", "Other site, raw features"),
+    ("cross_zscore", "Other site, each site standardised on its own"),
+    ("cross_coral", "Other site, standardised + CORAL"),
+    ("pooled", "Both sites pooled, patient-grouped 5-fold"),
+    ("shuffled", "Control: patient labels shuffled, same site"),
+    ("zero_shot", "Zero-shot prompts (BiomedCLIP only)"),
+)
+DIFFS = (
+    ("gap_raw", "Same site minus other site (raw)"),
+    ("gap_zscore", "Same site minus other site (standardised)"),
+    ("gap_coral", "Same site minus other site (CORAL)"),
+    ("gain_zscore", "Standardised minus raw, other site"),
+    ("gain_coral", "CORAL minus raw, other site"),
+    ("pooled_minus_within", "Pooled minus same site"),
+)
+ENCODER_NAMES = {"dinov2": "DINOv2 base", "biomedclip": "BiomedCLIP"}
+
+
+def fmt(entry: dict, digits: int = 3) -> str:
+    return f"{entry['est']:.{digits}f} [{entry['lo']:.{digits}f}, {entry['hi']:.{digits}f}]"
+
+
+def data_table(results: dict) -> str:
+    first = next(iter(results.values()))["data"]
+    lines = ["| Dataset | Images | Patients | Malignant images |", "|---|---|---|---|"]
+    for site, info in first.items():
+        lines.append(
+            f"| {SITE_NAMES[site]} | {info['images']} | {info['patients']} | "
+            f"{info['malignant_images']} ({100 * info['base_rate']:.0f}%) |"
+        )
+    return "\n".join(lines)
+
+
+def auc_table(result: dict) -> str:
+    sites = list(result["targets"])
+    head = "| Training and test | " + " | ".join(f"Test on {SITE_NAMES[s]}" for s in sites) + " |"
+    lines = [head, "|---|" + "---|" * len(sites)]
+    for key, label in ROWS:
+        cells = [
+            fmt(result["targets"][s]["auc"][key]) if key in result["targets"][s]["auc"] else "n/a"
+            for s in sites
+        ]
+        if all(c == "n/a" for c in cells):
+            continue
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def diff_table(result: dict) -> str:
+    sites = list(result["targets"])
+    head = "| AUC difference | " + " | ".join(f"Test on {SITE_NAMES[s]}" for s in sites) + " |"
+    lines = [head, "|---|" + "---|" * len(sites)]
+    for key, label in DIFFS:
+        cells = [fmt(result["targets"][s]["diff"][key]) for s in sites]
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def calibration_table(result: dict) -> str:
+    sites = list(result["targets"])
+    lines = [
+        "| Test site | Training | Brier | ECE | Mean predicted | Base rate |",
+        "|---|---|---|---|---|---|",
+    ]
+    for s in sites:
+        base = result["data"][s]["base_rate"]
+        for key, label in (("within", "same site"), ("cross_raw", "other site, raw")):
+            c = result["targets"][s]["calibration"][key]
+            lines.append(
+                f"| {SITE_NAMES[s]} | {label} | {c['brier']:.3f} | {c['ece']:.3f} | "
+                f"{c['mean_probability']:.2f} | {base:.2f} |"
+            )
+    return "\n".join(lines)
+
+
+def probe_table(results: dict) -> str:
+    lines = ["| Encoder | Linear site probe AUC |", "|---|---|"]
+    for name, result in results.items():
+        lines.append(f"| {ENCODER_NAMES.get(name, name)} | {fmt(result['site_probe'])} |")
+    return "\n".join(lines)
+
+
+def render(results: dict) -> str:
+    parts = ["### Data used\n", data_table(results), ""]
+    for name, result in results.items():
+        title = ENCODER_NAMES.get(name, name)
+        parts += [
+            f"### {title}: AUC with 95% patient-bootstrap intervals\n",
+            auc_table(result),
+            "",
+            f"Paired differences ({title}):\n",
+            diff_table(result),
+            "",
+            f"Calibration ({title}):\n",
+            calibration_table(result),
+            "",
+        ]
+    parts += ["### Can the encoder tell the sites apart?\n", probe_table(results), ""]
+    return "\n".join(parts)
+
+
+def update_readme(readme: Path, text: str) -> None:
+    start, end = "<!-- results:start -->", "<!-- results:end -->"
+    content = Path(readme).read_text()
+    if start not in content or end not in content:
+        raise ValueError("the README has no results markers")
+    head, rest = content.split(start, 1)
+    _, tail = rest.split(end, 1)
+    Path(readme).write_text(f"{head}{start}\n\n{text}\n{end}{tail}")
+
+
+def load(path: Path) -> dict:
+    return json.loads(Path(path).read_text())

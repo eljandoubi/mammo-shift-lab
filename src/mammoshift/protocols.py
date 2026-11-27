@@ -65,10 +65,15 @@ def _grouped_oof(
     return prob
 
 
-def within(data: Data, site: str, seed: int = 0) -> np.ndarray:
-    """Out-of-fold probabilities for every row of one site (patient-grouped 5-fold)."""
+def within(data: Data, site: str, seed: int = 0, by_patient: bool = True) -> np.ndarray:
+    """Out-of-fold probabilities for every row of one site (5-fold).
+
+    Folds keep each patient whole. With by_patient False they split patients across folds,
+    which leaks: it is only there to show what the grouping prevents.
+    """
     rows = data.rows(site)
-    return _grouped_oof(data.x[rows], data.y[rows], data.patient[rows], seed)
+    groups = data.patient[rows] if by_patient else np.arange(len(rows))
+    return _grouped_oof(data.x[rows], data.y[rows], groups, seed)
 
 
 def cross(data: Data, source: str, target: str, method: str, seed: int = 0) -> np.ndarray:

@@ -48,6 +48,7 @@ FAULTS = [
     ("protocols.py", "return f @ t[1] - f @ t[0]", "return f @ t[0] - f @ t[1]", "zero-shot polarity flipped"),
     ("protocols.py", "label = (data.site[rows] == sites[1]).astype(int)", "label = (data.site[rows] == sites[0]).astype(int)", "site probe labels swapped"),
     ("protocols.py", "CS[int(np.argmax(mean_auc))]", "CS[int(np.argmin(mean_auc))]", "worst regularisation picked"),
+    ("protocols.py", "groups = data.patient[rows] if by_patient else np.arange(len(rows))", "groups = data.patient[rows]", "leak control no longer splits patients"),
     ("evaluate.py", '"gap_raw": ("within", "cross_raw")', '"gap_raw": ("cross_raw", "within")', "gap sign flipped"),
     ("evaluate.py", 'labels["shuffled"] = shuffled.y[idx]', 'labels["shuffled"] = y', "shuffled control scored on true labels"),
     ("evaluate.py", "pooled_prob[idx]", "pooled_prob[: len(idx)]", "pooled probabilities of the wrong rows"),

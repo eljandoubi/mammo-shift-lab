@@ -68,6 +68,15 @@ def test_classifier_picks_the_regularisation_with_the_best_validation_auc():
     assert model.C == max(scores, key=scores.get)
 
 
+def test_folds_that_split_patients_leak_and_patient_folds_do_not():
+    rows, x = synthetic_table(patients=100, dim=200, patient_effect=3.0)
+    data = make_data(rows, x)
+    idx = data.rows("cbis")
+    grouped = auc(data.y[idx], protocols.within(data, "cbis", seed=0))
+    leaky = auc(data.y[idx], protocols.within(data, "cbis", seed=0, by_patient=False))
+    assert leaky - grouped > 0.2
+
+
 def test_cross_site_loses_auc_when_the_signal_moves_and_recovers_nothing_by_alignment():
     data = data_for(rotate=True)
     same = site_auc(data, protocols.within(data, "cmmd"), "cmmd")
@@ -155,6 +164,7 @@ def test_evaluate_encoder_reports_every_protocol_with_consistent_differences():
         aucs = entry["auc"]
         assert set(aucs) == {
             "within",
+            "within_image_folds",
             "pooled",
             "cross_raw",
             "cross_zscore",
@@ -200,7 +210,7 @@ def test_evaluate_encoder_scores_each_protocol_on_the_right_rows_and_labels(monk
         if row["dataset"] == "cmmd":
             row["label"] = 1 - row["label"]
 
-    def truth(data, site, seed):
+    def truth(data, site, seed, by_patient=True):
         return data.y[data.rows(site)].astype(float)
 
     monkeypatch.setattr(evaluate_module, "within", truth)
@@ -213,5 +223,13 @@ def test_evaluate_encoder_scores_each_protocol_on_the_right_rows_and_labels(monk
     result = evaluate_encoder(rows, x, None, n_boot=20, log=lambda message: None)
     for target in ("cbis", "cmmd"):
         aucs = result["targets"][target]["auc"]
-        for name in ("within", "pooled", "cross_raw", "cross_zscore", "cross_coral", "shuffled"):
+        for name in (
+            "within",
+            "within_image_folds",
+            "pooled",
+            "cross_raw",
+            "cross_zscore",
+            "cross_coral",
+            "shuffled",
+        ):
             assert aucs[name]["est"] == 1.0, (target, name)

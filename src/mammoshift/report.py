@@ -8,6 +8,7 @@ from pathlib import Path
 SITE_NAMES = {"cbis": "CBIS-DDSM", "cmmd": "CMMD"}
 ROWS = (
     ("within", "Same site, patient-grouped 5-fold"),
+    ("within_image_folds", "Control: same site, folds that split patients (a leak)"),
     ("cross_raw", "Other site, raw features"),
     ("cross_zscore", "Other site, each site standardised on its own"),
     ("cross_coral", "Other site, standardised + CORAL"),
@@ -22,6 +23,7 @@ DIFFS = (
     ("gain_zscore", "Standardised minus raw, other site"),
     ("gain_coral", "CORAL minus raw, other site"),
     ("pooled_minus_within", "Pooled minus same site"),
+    ("leak_image_folds", "Image folds minus patient folds (size of the leak)"),
 )
 ENCODER_NAMES = {"dinov2": "DINOv2 base", "biomedclip": "BiomedCLIP"}
 

@@ -24,6 +24,7 @@ DIFFERENCES = {
     "gain_zscore": ("cross_zscore", "cross_raw"),
     "gain_coral": ("cross_coral", "cross_raw"),
     "pooled_minus_within": ("pooled", "within"),
+    "leak_image_folds": ("within_image_folds", "within"),
 }
 
 
@@ -106,6 +107,7 @@ def evaluate_encoder(
         idx = data.rows(target)
         y = data.y[idx]
         probs = {"within": within(data, target, seed), "pooled": pooled_prob[idx]}
+        probs["within_image_folds"] = within(data, target, seed, by_patient=False)
         for method in METHODS:
             probs[f"cross_{method}"] = cross(data, source, target, method, seed)
         shuffled = shuffled_labels(data, target, seed)

@@ -156,6 +156,29 @@ def test_the_whole_command_line_chain_on_fake_data(tmp_path, monkeypatch, capsys
     assert "Linear site probe AUC" in readme.read_text()
 
 
+def test_fetch_takes_the_first_records_of_each_dataset_by_its_own_limit(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    build_labels(work, patients=12)
+    monkeypatch.setattr(cli, "download_labels", lambda dest: None)
+    cli.main(["manifest", "--work", str(work)])
+
+    def fake_download(uid, dest, **kwargs):
+        dest.mkdir(parents=True, exist_ok=True)
+        count = 2 if uid.startswith("cmmd") else 1
+        seed = zlib.crc32(uid.encode()) % 100000
+        return [
+            write_dicom(dest / f"{k}.dcm", fake_breast(seed=seed + k), laterality="L")
+            for k in range(count)
+        ]
+
+    monkeypatch.setattr(fetch, "download_series", fake_download)
+    cli.main(["fetch", "--work", str(work), "--cbis", "3", "--cmmd", "5", "--workers", "1"])
+    rows = [json.loads(line) for line in (work / "index.jsonl").read_text().splitlines()]
+    assert sum(r["dataset"] == "cbis" for r in rows) == 3
+    assert sum(r["dataset"] == "cmmd" for r in rows) == 10
+
+
 def test_the_parser_requires_a_command():
     with pytest.raises(SystemExit):
         cli.main([])

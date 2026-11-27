@@ -1,7 +1,7 @@
 [project]
 name = "mammo-shift-lab"
 version = "0.1.0"
-description = "How much of a frozen encoder's mammography signal survives a change of site: CBIS-DDSM against CMMD"
+description = "How much of a frozen encoder's mammography signal survives a change of collection: CBIS-DDSM against CMMD"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [

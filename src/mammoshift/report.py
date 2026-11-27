@@ -7,22 +7,22 @@ from pathlib import Path
 
 SITE_NAMES = {"cbis": "CBIS-DDSM", "cmmd": "CMMD"}
 ROWS = (
-    ("within", "Same site, patient-grouped 5-fold"),
-    ("within_image_folds", "Control: same site, folds that split patients (a leak)"),
-    ("cross_raw", "Other site, raw features"),
-    ("cross_zscore", "Other site, each site standardised on its own"),
-    ("cross_coral", "Other site, standardised + CORAL"),
-    ("pooled", "Both sites pooled, patient-grouped 5-fold"),
-    ("shuffled", "Control: patient labels shuffled, same site"),
+    ("within", "Same collection, patient-grouped 5-fold"),
+    ("within_image_folds", "Control: same collection, folds that split patients (a leak)"),
+    ("cross_raw", "Other collection, raw features"),
+    ("cross_zscore", "Other collection, each collection standardised on its own"),
+    ("cross_coral", "Other collection, standardised + CORAL"),
+    ("pooled", "Both collections pooled, patient-grouped 5-fold"),
+    ("shuffled", "Control: patient labels shuffled, same collection"),
     ("zero_shot", "Zero-shot prompts (BiomedCLIP only)"),
 )
 DIFFS = (
-    ("gap_raw", "Same site minus other site (raw)"),
-    ("gap_zscore", "Same site minus other site (standardised)"),
-    ("gap_coral", "Same site minus other site (CORAL)"),
-    ("gain_zscore", "Standardised minus raw, other site"),
-    ("gain_coral", "CORAL minus raw, other site"),
-    ("pooled_minus_within", "Pooled minus same site"),
+    ("gap_raw", "Same collection minus other collection (raw)"),
+    ("gap_zscore", "Same collection minus other collection (standardised)"),
+    ("gap_coral", "Same collection minus other collection (CORAL)"),
+    ("gain_zscore", "Standardised minus raw, other collection"),
+    ("gain_coral", "CORAL minus raw, other collection"),
+    ("pooled_minus_within", "Pooled minus same collection"),
     ("leak_image_folds", "Image folds minus patient folds (size of the leak)"),
 )
 ENCODER_NAMES = {"dinov2": "DINOv2 base", "biomedclip": "BiomedCLIP"}
@@ -32,7 +32,7 @@ CONTROL_BAND = 0.05
 
 
 def verdict_gap(entry: dict) -> str:
-    """H1: the same-site minus other-site difference against the 0.03 threshold."""
+    """H1: the same-collection minus other-collection difference against the 0.03 threshold."""
     if entry["lo"] > GAP_THRESHOLD:
         return "supported"
     if entry["hi"] < GAP_THRESHOLD:
@@ -50,7 +50,7 @@ def verdict_alignment(entry: dict) -> str:
 
 
 def verdict_probe(entry: dict) -> str:
-    """H2: the point estimate of the site probe against 0.95 and 0.90."""
+    """H2: the point estimate of the collection probe against 0.95 and 0.90."""
     if entry["est"] > PROBE_SUPPORT:
         return "supported"
     if entry["est"] < PROBE_REFUTE:
@@ -68,7 +68,7 @@ def fmt(entry: dict, digits: int = 3) -> str:
 
 def data_table(results: dict) -> str:
     first = next(iter(results.values()))["data"]
-    lines = ["| Dataset | Images | Patients | Malignant images |", "|---|---|---|---|"]
+    lines = ["| Collection | Images | Patients | Malignant images |", "|---|---|---|---|"]
     for site, info in first.items():
         lines.append(
             f"| {SITE_NAMES[site]} | {info['images']} | {info['patients']} | "
@@ -105,12 +105,12 @@ def diff_table(result: dict) -> str:
 def calibration_table(result: dict) -> str:
     sites = list(result["targets"])
     lines = [
-        "| Test site | Training | Brier | ECE | Mean predicted | Base rate |",
+        "| Test collection | Training | Brier | ECE | Mean predicted | Base rate |",
         "|---|---|---|---|---|---|",
     ]
     for s in sites:
         base = result["data"][s]["base_rate"]
-        for key, label in (("within", "same site"), ("cross_raw", "other site, raw")):
+        for key, label in (("within", "same collection"), ("cross_raw", "other collection, raw")):
             c = result["targets"][s]["calibration"][key]
             lines.append(
                 f"| {SITE_NAMES[s]} | {label} | {c['brier']:.3f} | {c['ece']:.3f} | "
@@ -120,7 +120,7 @@ def calibration_table(result: dict) -> str:
 
 
 def probe_table(results: dict) -> str:
-    lines = ["| Encoder | Linear site probe AUC |", "|---|---|"]
+    lines = ["| Encoder | Linear probe AUC |", "|---|---|"]
     for name, result in results.items():
         lines.append(f"| {ENCODER_NAMES.get(name, name)} | {fmt(result['site_probe'])} |")
     return "\n".join(lines)
@@ -130,7 +130,7 @@ def verdict_table(results: dict) -> str:
     """One row per encoder and direction, with the rule of each question applied mechanically."""
     lines = [
         "| Encoder | Trained on, tested on | H1 gap (raw) | H3 standardised | H3 CORAL | "
-        "Shuffled control | Site probe (H2) |",
+        "Shuffled control | Collection probe (H2) |",
         "|---|---|---|---|---|---|---|",
     ]
     for name, result in results.items():
@@ -172,7 +172,7 @@ def render(results: dict) -> str:
             calibration_table(result),
             "",
         ]
-    parts += ["### Can the encoder tell the sites apart?\n", probe_table(results), ""]
+    parts += ["### Can the encoder tell the collections apart?\n", probe_table(results), ""]
     return "\n".join(parts)
 
 

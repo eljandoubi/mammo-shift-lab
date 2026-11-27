@@ -36,7 +36,7 @@ def test_render_contains_every_table_and_both_encoders(results):
         "### BiomedCLIP: AUC with 95% patient-bootstrap intervals",
         "Paired differences (DINOv2 base)",
         "Calibration (BiomedCLIP)",
-        "### Can the encoder tell the sites apart?",
+        "### Can the encoder tell the collections apart?",
     ):
         assert heading in text
     assert "Zero-shot prompts" in text.split("### BiomedCLIP")[1]
@@ -183,7 +183,7 @@ def test_the_whole_command_line_chain_on_fake_data(tmp_path, monkeypatch, capsys
     readme = tmp_path / "README.md"
     readme.write_text("<!-- results:start -->\n<!-- results:end -->\n")
     cli.main(["report", "--results", str(out / "results.json"), "--readme", str(readme)])
-    assert "Linear site probe AUC" in readme.read_text()
+    assert "Linear probe AUC" in readme.read_text()
 
 
 def test_fetch_takes_the_first_records_of_each_dataset_by_its_own_limit(tmp_path, monkeypatch):

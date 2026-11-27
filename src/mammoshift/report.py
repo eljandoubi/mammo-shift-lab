@@ -26,6 +26,40 @@ DIFFS = (
     ("leak_image_folds", "Image folds minus patient folds (size of the leak)"),
 )
 ENCODER_NAMES = {"dinov2": "DINOv2 base", "biomedclip": "BiomedCLIP"}
+GAP_THRESHOLD = 0.03
+PROBE_SUPPORT, PROBE_REFUTE = 0.95, 0.90
+CONTROL_BAND = 0.05
+
+
+def verdict_gap(entry: dict) -> str:
+    """H1: the same-site minus other-site difference against the 0.03 threshold."""
+    if entry["lo"] > GAP_THRESHOLD:
+        return "supported"
+    if entry["hi"] < GAP_THRESHOLD:
+        return "refuted"
+    return "inconclusive"
+
+
+def verdict_alignment(entry: dict) -> str:
+    """H3: the aligned minus raw difference against 0."""
+    if entry["lo"] > 0:
+        return "supported"
+    if entry["hi"] < 0:
+        return "worse than raw"
+    return "not shown"
+
+
+def verdict_probe(entry: dict) -> str:
+    """H2: the point estimate of the site probe against 0.95 and 0.90."""
+    if entry["est"] > PROBE_SUPPORT:
+        return "supported"
+    if entry["est"] < PROBE_REFUTE:
+        return "refuted"
+    return "inconclusive"
+
+
+def verdict_control(entry: dict) -> str:
+    return "ok" if abs(entry["est"] - 0.5) <= CONTROL_BAND + 1e-9 else "FAILED"
 
 
 def fmt(entry: dict, digits: int = 3) -> str:
@@ -92,8 +126,39 @@ def probe_table(results: dict) -> str:
     return "\n".join(lines)
 
 
+def verdict_table(results: dict) -> str:
+    """One row per encoder and direction, with the rule of each question applied mechanically."""
+    lines = [
+        "| Encoder | Trained on, tested on | H1 gap (raw) | H3 standardised | H3 CORAL | "
+        "Shuffled control | Site probe (H2) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, result in results.items():
+        sites = list(result["targets"])
+        for target in sites:
+            source = next(s for s in sites if s != target)
+            entry = result["targets"][target]
+            gap, z, coral = (entry["diff"][k] for k in ("gap_raw", "gain_zscore", "gain_coral"))
+            direction = f"{SITE_NAMES[source]} to {SITE_NAMES[target]}"
+            lines.append(
+                f"| {ENCODER_NAMES.get(name, name)} | {direction} | "
+                f"{verdict_gap(gap)} ({fmt(gap)}) | {verdict_alignment(z)} ({fmt(z)}) | "
+                f"{verdict_alignment(coral)} ({fmt(coral)}) | "
+                f"{verdict_control(entry['auc']['shuffled'])} ({fmt(entry['auc']['shuffled'])}) | "
+                f"{verdict_probe(result['site_probe'])} ({fmt(result['site_probe'])}) |"
+            )
+    return "\n".join(lines)
+
+
 def render(results: dict) -> str:
-    parts = ["### Data used\n", data_table(results), ""]
+    parts = [
+        "### Verdicts against the thresholds fixed in advance\n",
+        verdict_table(results),
+        "",
+        "### Data used\n",
+        data_table(results),
+        "",
+    ]
     for name, result in results.items():
         title = ENCODER_NAMES.get(name, name)
         parts += [

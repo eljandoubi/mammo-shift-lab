@@ -51,6 +51,33 @@ def test_every_table_row_has_the_same_number_of_cells(results):
             assert len({line.count("|") for line in rows}) == 1
 
 
+def test_verdict_rules_follow_the_thresholds_written_in_advance():
+    def entry(est, lo, hi):
+        return {"est": est, "lo": lo, "hi": hi}
+
+    assert report.verdict_gap(entry(0.1, 0.04, 0.2)) == "supported"
+    assert report.verdict_gap(entry(0.0, -0.05, 0.02)) == "refuted"
+    assert report.verdict_gap(entry(0.05, 0.01, 0.09)) == "inconclusive"
+    assert report.verdict_gap(entry(0.05, 0.03, 0.09)) == "inconclusive"
+    assert report.verdict_alignment(entry(0.02, 0.01, 0.03)) == "supported"
+    assert report.verdict_alignment(entry(-0.02, -0.03, -0.01)) == "worse than raw"
+    assert report.verdict_alignment(entry(0.0, -0.01, 0.01)) == "not shown"
+    assert report.verdict_probe(entry(0.96, 0.9, 1.0)) == "supported"
+    assert report.verdict_probe(entry(0.89, 0.8, 0.95)) == "refuted"
+    assert report.verdict_probe(entry(0.92, 0.9, 0.95)) == "inconclusive"
+    assert report.verdict_control(entry(0.55, 0.4, 0.7)) == "ok"
+    assert report.verdict_control(entry(0.56, 0.4, 0.7)) == "FAILED"
+    assert report.verdict_control(entry(0.44, 0.4, 0.7)) == "FAILED"
+
+
+def test_the_verdict_table_has_one_row_per_encoder_and_direction(results):
+    table = report.verdict_table(results).splitlines()
+    assert len(table) == 2 + 4
+    directions = {row.split("|")[2].strip() for row in table[2:]}
+    assert directions == {"CBIS-DDSM to CMMD", "CMMD to CBIS-DDSM"}
+    assert report.render(results).startswith("### Verdicts against the thresholds fixed in advance")
+
+
 def test_update_readme_replaces_only_the_marked_block(tmp_path):
     readme = tmp_path / "README.md"
     readme.write_text("top\n<!-- results:start -->\nold\n<!-- results:end -->\nbottom\n")

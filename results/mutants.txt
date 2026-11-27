@@ -1,0 +1,51 @@
+ 1 caught   labels.py: any malignant finding no longer wins
+ 2 caught   labels.py: label polarity flipped
+ 3 caught   labels.py: split swapped
+ 4 caught   labels.py: ambiguous CMMD patients kept
+ 5 caught   labels.py: wrong CMMD cohort kept
+ 6 caught   labels.py: dataset order reversed
+ 7 caught   labels.py: one record too many per dataset
+ 8 caught   preprocess.py: edge trimming disabled
+ 9 caught   preprocess.py: dim lines trimmed as film borders
+10 caught   preprocess.py: dark outer line blocks the trim
+11 caught   preprocess.py: orientation inverted
+12 caught   preprocess.py: pixels outside the breast kept
+13 caught   preprocess.py: largest region not chosen
+14 caught   dicom.py: MONOCHROME1 not inverted
+15 caught   dicom.py: rescale intercept ignored
+16 caught   stats.py: signed calibration error
+17 caught   stats.py: Brier score not squared
+18 caught   stats.py: interval too wide
+19 caught   stats.py: one-class AUC not refused
+20 caught   stats.py: last patient never resampled
+21 caught   adapt.py: constant column divides by zero
+22 caught   adapt.py: CORAL exponents swapped
+23 caught   adapt.py: PCA not centred
+24 caught   protocols.py: folds split patients
+25 caught   protocols.py: target standardised with source statistics
+26 caught   protocols.py: labels not shuffled
+27 caught   protocols.py: zero-shot polarity flipped
+28 caught   protocols.py: site probe labels swapped
+29 caught   protocols.py: worst regularisation picked
+30 caught   protocols.py: leak control no longer splits patients
+31 caught   evaluate.py: gap sign flipped
+32 caught   evaluate.py: shuffled control scored on true labels
+33 caught   evaluate.py: pooled probabilities of the wrong rows
+34 caught   evaluate.py: copy with the lower label wins
+35 caught   evaluate.py: labels merged across patients
+36 caught   evaluate.py: series with a shared UID suffix accepted
+37 caught   fetch.py: identical images kept
+38 caught   fetch.py: CMMD side filter removed
+39 caught   fetch.py: resume downloads everything again
+40 caught   fetch.py: time budget inverted
+41 caught   tcia.py: client errors retried
+42 caught   tcia.py: files out of order
+43 caught   tcia.py: upper-case extension skipped
+44 caught   embed.py: pixels not scaled to 0..1
+45 caught   embed.py: image padded to the wrong corner
+46 caught   embed.py: features recomputed every time
+47 caught   report.py: gap threshold boundary included
+48 caught   report.py: control band without rounding tolerance
+49 caught   embed.py: features returned out of order
+50 caught   cli.py: dataset limits swapped
+50 of 50 faults caught

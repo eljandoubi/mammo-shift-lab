@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from mammoshift.labels import Record
 from mammoshift.protocols import (
     METHODS,
     Data,
@@ -26,6 +27,28 @@ DIFFERENCES = {
     "pooled_minus_within": ("pooled", "within"),
     "leak_image_folds": ("within_image_folds", "within"),
 }
+
+
+def merge_duplicate_labels(
+    rows: list[dict], dropped: list[dict], manifest: list[Record]
+) -> tuple[list[dict], int]:
+    """Give a kept image the malignant label when an identical image dropped as a copy had it.
+
+    Consolidation keeps the first of several images with the same pixels. If the copies came from
+    series with different labels, the image is malignant when any of its findings is.
+    """
+    by_suffix = {(r.dataset, r.series_uid[-10:]): r for r in manifest}
+    if len(by_suffix) != len(manifest):
+        raise ValueError("two series share the last ten characters of their UID")
+    kept = {row["id"]: row for row in rows}
+    changed = 0
+    for item in dropped:
+        dataset, suffix, _ = item["id"].split("-")
+        record, target = by_suffix.get((dataset, suffix)), kept.get(item["same_as"])
+        if record is not None and target is not None and record.label > target["label"]:
+            target["label"] = record.label
+            changed += 1
+    return rows, changed
 
 
 def make_data(rows: list[dict], x: np.ndarray) -> Data:

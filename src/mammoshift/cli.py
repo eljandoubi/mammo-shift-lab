@@ -89,11 +89,18 @@ def cmd_embed(args: argparse.Namespace) -> None:
 
 def cmd_evaluate(args: argparse.Namespace) -> None:
     from mammoshift.embed import aligned, load_features
-    from mammoshift.evaluate import evaluate_encoder
+    from mammoshift.evaluate import evaluate_encoder, merge_duplicate_labels
 
     work, out = Path(args.work), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     rows = fetch_mod.read_index(work)
+    merged = 0
+    if (work / "dropped.json").exists() and (work / "manifest.csv").exists():
+        rows, merged = merge_duplicate_labels(
+            rows,
+            json.loads((work / "dropped.json").read_text()),
+            read_manifest(work / "manifest.csv"),
+        )
     ids = [row["id"] for row in rows]
     results = {}
     for name in args.models:
@@ -101,6 +108,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
         text_path = work / f"text_{name}.npy"
         text = np.load(text_path) if text_path.exists() else None
         results[name] = evaluate_encoder(rows, x, text, n_boot=args.boot, seed=args.seed)
+        results[name]["settings"]["duplicate_label_merges"] = merged
     (out / "results.json").write_text(json.dumps(results, indent=1))
     for name in ("index.csv", "dropped.json", "embed_meta.json"):
         if (work / name).exists() and out.resolve() != work.resolve():

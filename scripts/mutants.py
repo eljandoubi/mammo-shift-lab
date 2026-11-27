@@ -52,6 +52,8 @@ FAULTS = [
     ("evaluate.py", '"gap_raw": ("within", "cross_raw")', '"gap_raw": ("cross_raw", "within")', "gap sign flipped"),
     ("evaluate.py", 'labels["shuffled"] = shuffled.y[idx]', 'labels["shuffled"] = y', "shuffled control scored on true labels"),
     ("evaluate.py", "pooled_prob[idx]", "pooled_prob[: len(idx)]", "pooled probabilities of the wrong rows"),
+    ("evaluate.py", 'record.label > target["label"]', 'record.label < target["label"]', "copy with the lower label wins"),
+    ("evaluate.py", "if len(by_suffix) != len(manifest):", "if False:", "series with a shared UID suffix accepted"),
     ("fetch.py", 'if row["hash"] in first:', "if False:", "identical images kept"),
     ("fetch.py", 'meta["laterality"] != record.side', "False", "CMMD side filter removed"),
     ("fetch.py", "todo = [r for r in records if r.series_uid not in done]", "todo = list(records)", "resume downloads everything again"),

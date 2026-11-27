@@ -7,7 +7,8 @@ from sklearn.linear_model import LogisticRegression
 
 from mammoshift import evaluate as evaluate_module
 from mammoshift import protocols
-from mammoshift.evaluate import describe, evaluate_encoder, make_data
+from mammoshift.evaluate import describe, evaluate_encoder, make_data, merge_duplicate_labels
+from mammoshift.labels import Record
 from mammoshift.stats import auc
 
 
@@ -201,6 +202,33 @@ def test_evaluate_encoder_without_text_has_no_zero_shot_row():
     rows, x = synthetic_table(patients=40)
     result = evaluate_encoder(rows, x, None, n_boot=20, log=lambda message: None)
     assert "zero_shot" not in result["targets"]["cbis"]["auc"]
+
+
+def test_merge_duplicate_labels_keeps_the_malignant_label():
+    manifest = [
+        Record("cbis", "P1", "1.2.3.1111111111", 1, "L", "mass"),
+        Record("cbis", "P1", "1.2.3.2222222222", 0, "L", "mass"),
+        Record("cbis", "P2", "1.2.3.3333333333", 0, "R", "calc"),
+        Record("cbis", "P2", "1.2.3.4444444444", 1, "R", "calc"),
+        Record("cbis", "P3", "1.2.3.5555555555", 0, "R", "calc"),
+    ]
+    rows = [
+        {"id": "cbis-2222222222-1", "label": 0},
+        {"id": "cbis-4444444444-1", "label": 1},
+        {"id": "cbis-5555555555-1", "label": 0},
+    ]
+    dropped = [
+        {"id": "cbis-1111111111-1", "same_as": "cbis-2222222222-1"},
+        {"id": "cbis-3333333333-1", "same_as": "cbis-4444444444-1"},
+        {"id": "cbis-9999999999-1", "same_as": "cbis-5555555555-1"},
+        {"id": "cbis-5555555555-1", "same_as": "cbis-0000000000-1"},
+    ]
+    merged, changed = merge_duplicate_labels(rows, dropped, manifest)
+    assert changed == 1
+    assert [r["label"] for r in merged] == [1, 1, 0]
+    clash = [*manifest, Record("cbis", "P9", "9.9.9.1111111111", 0, "L", "mass")]
+    with pytest.raises(ValueError, match="share"):
+        merge_duplicate_labels(rows, dropped, clash)
 
 
 def test_evaluate_encoder_scores_each_protocol_on_the_right_rows_and_labels(monkeypatch):
